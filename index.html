@@ -67,7 +67,7 @@ const eventStages=['실루엣','헤어스타일','얼굴과 표정','왕관과 �
 const hints=['큰 형태와 윤곽을 잡아보세요.','옆 라인과 머리카락을 더해보세요.','턱과 얼굴형을 정리해보세요.','왼쪽 눈의 모양과 속눈썹을 그려보세요.','오른쪽 눈도 균형 있게 완성해요.','입과 작은 표정을 표현해봐요.','은은한 볼터치와 그림자를 더해요.','반짝이는 하이라이트로 마무리!'];
 const tools=[['펜','pen'],['연필','pencil'],['브러시','brush'],['지우개','eraser'],['그림자','shadow'],['에어브러시','air'],['하이라이트','highlight'],['픽셀','pixel']];
 const colors=['#29233d','#ffffff','#ff83c8','#ffb6d9','#f4a261','#ffd477','#f7e7a8','#9ee8df','#7be7ee','#83a8ff','#9b8cff','#b8a0ff','#bd8b70','#795548','#59627f','#171a2c'];
-let mode='normal',eventType='star',style='sd',stage=0,limit=8,remaining=8,score=0,combo=0,lives=3,tool='pen',color='#29233d',size=8,opacity=1,drawing=false,last=null,timerId=null,lastMode='normal',lastEvent='star',lastStyle='sd',layers=[];
+let isAdvancing = false;let mode='normal',eventType='star',style='sd',stage=0,limit=8,remaining=8,score=0,combo=0,lives=3,tool='pen',color='#29233d',size=8,opacity=1,drawing=false,last=null,timerId=null,lastMode='normal',lastEvent='star',lastStyle='sd',layers=[];
 const $=id=>document.getElementById(id),canvas=$('paint'),ctx=canvas.getContext('2d');
 function showScreen(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(name).classList.add('active')}
 function showEvent(){showScreen('event')}
@@ -77,10 +77,90 @@ function startGame(m,e=eventType,s=style){mode=m;eventType=e;style=s;lastMode=m;
 function buildTools(){$('tools').innerHTML='';tools.forEach(([name,id])=>{let b=document.createElement('button');b.textContent=name;b.className=id===tool?'selected':'';b.onclick=()=>{tool=id;document.querySelectorAll('#tools button').forEach(x=>x.classList.toggle('selected',x===b))};$('tools').append(b)})}
 function buildPalette(){$('palette').innerHTML='';colors.forEach(c=>{let b=document.createElement('button');b.className='swatch'+(c===color?' active':'');b.style.background=c;b.title=c;b.onclick=()=>setColor(c);$('palette').append(b)})}
 function setColor(c){color=c;$('colorPicker').value=c;$('hexColor').value=c;buildPalette()}
-function beginStage(){clearInterval(timerId);remaining=limit;$('timer').textContent=remaining;$('stageTitle').textContent=(stage+1)+'단계 · '+stageNames()[stage];$('modeLabel').textContent=mode==='normal'?'일반 스테이지':(eventType==='star'?'🌟 별빛 프린세스':'🖤 심연의 데몬 프린세스')+' · '+(style==='pixel'?'픽셀 아트':'SD 캐릭터');$('stageHint').textContent=mode==='normal'?hints[stage]:['캐릭터의 전체 실루엣을 잡아보세요.','앞머리와 옆머리 모양을 정해봐요.','눈과 입으로 표정을 완성해요.','왕관과 별/뿔 장식을 더해요.','의상과 리본, 목걸이를 꾸며봐요.','날개와 마법 효과로 마무리!'][stage];$('progressBar').style.width=(stage/stageNames().length*100)+'%';$('score').textContent=score;$('combo').textContent=combo;$('lives').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives);$('stageList').innerHTML='';stageNames().forEach((n,i)=>{let d=document.createElement('div');d.className='stage-item'+(i===stage?' current':i<stage?' done':'');d.textContent=(i<stage?'✓ ':'')+(i+1)+'. '+n;$('stageList').append(d)});ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fbfaff';ctx.fillRect(0,0,canvas.width,canvas.height);drawGuide();timerId=setInterval(()=>{remaining--; $('timer').textContent=remaining;if(remaining<=0){clearInterval(timerId);remaining=0;$('timer').textContent='0';$('stageHint').textContent='시간 종료! 다음 단계로 자동 이동합니다.';combo=0;$('combo').textContent=combo;nextStage()}},1000)}
+function beginStage(){
+  clearInterval(timerId);
+  isAdvancing = false;
+  remaining = limit;
+
+  $('timer').textContent = remaining;
+  $('stageTitle').textContent =
+    (stage+1)+'단계 · '+stageNames()[stage];
+
+  $('modeLabel').textContent =
+    mode==='normal'
+      ? '일반 스테이지'
+      : (eventType==='star'?'🌟 별빛 프린세스':'🖤 심연의 데몬 프린세스')
+        +' · '+(style==='pixel'?'픽셀 아트':'SD 캐릭터');
+
+  $('stageHint').textContent =
+    mode==='normal' ? hints[stage] :
+    ['캐릭터의 전체 실루엣을 잡아보세요.','앞머리와 옆머리 모양을 정해봐요.','눈과 입으로 표정을 완성해요.','왕관과 별/뿔 장식을 더해요.','의상과 리본, 목걸이를 꾸며봐요.','날개와 마법 효과로 마무리!'][stage];
+
+  $('progressBar').style.width =
+    (stage/stageNames().length*100)+'%';
+
+  $('score').textContent = score;
+  $('combo').textContent = combo;
+  $('lives').textContent = '♥'.repeat(lives)+'♡'.repeat(3-lives);
+
+  $('stageList').innerHTML = '';
+
+  stageNames().forEach((n,i)=>{
+    let d=document.createElement('div');
+    d.className='stage-item'+
+      (i===stage?' current':i<stage?' done':'');
+    d.textContent=(i<stage?'✓ ':'')+(i+1)+'. '+n;
+    $('stageList').append(d);
+  });
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#fbfaff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawGuide();
+
+  timerId = setInterval(()=>{
+    remaining = Math.max(0, remaining-1);
+    $('timer').textContent = remaining;
+
+    if(remaining === 0){
+      clearInterval(timerId);
+      timerId = null;
+      $('stageHint').textContent='시간 종료! 다음 단계로 이동합니다.';
+      combo=0;
+      $('combo').textContent=combo;
+
+      nextStage();
+    }
+  },1000);
+}
 function drawGuide(){const c=ctx;c.save();c.strokeStyle='#d9dce8';c.lineWidth=3;c.setLineDash([10,12]);c.beginPath();c.ellipse(450,320,180,220,0,0,Math.PI*2);c.stroke();c.setLineDash([]);c.fillStyle='#aeb4c8';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText(mode==='event'?(eventType==='star'?'✦ 별빛 프린세스 ✦':'♠ 심연의 데몬 프린세스 ♠'):'나만의 이모티콘',450,600);c.restore()}
 function saveLayer(){layers.push(canvas.toDataURL('image/png'))}
-function nextStage(){clearInterval(timerId);saveLayer();if(remaining>0){score+=Math.max(10,remaining*5+10);combo++}else{combo=0}$('combo').textContent=combo;if(stage<stageNames().length-1){stage++;beginStage()}else{finishGame()}}
+function nextStage(){
+  if(isAdvancing) return;
+
+  isAdvancing = true;
+  clearInterval(timerId);
+  timerId = null;
+
+  saveLayer();
+
+  if(remaining > 0){
+    score += Math.max(10,remaining*5+10);
+    combo++;
+  }else{
+    combo=0;
+  }
+
+  $('score').textContent=score;
+  $('combo').textContent=combo;
+
+  if(stage < stageNames().length-1){
+    stage++;
+    beginStage();
+  }else{
+    finishGame();
+  }
+}
 function finishGame(){clearInterval(timerId);$('progressBar').style.width='100%';let fc=$('finalCanvas'),f=fc.getContext('2d');f.fillStyle='#fbfaff';f.fillRect(0,0,fc.width,fc.height);let loaded=0;layers.forEach(src=>{let im=new Image();im.onload=()=>{f.drawImage(im,0,0,fc.width,fc.height);loaded++;if(loaded===layers.length){f.strokeStyle='#e3d5ff';f.lineWidth=8;f.strokeRect(4,4,fc.width-8,fc.height-8)}};im.src=src});$('resultText').textContent='최종 점수 '+score+'점 · '+(mode==='event'?'이벤트':'일반')+' 스테이지';showScreen('result')}
 function pos(ev){let r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)*canvas.width/r.width,y:(ev.clientY-r.top)*canvas.height/r.height}}
 function drawLine(a,b){let c=ctx;c.save();c.globalAlpha=opacity;c.lineCap='round';c.lineJoin='round';c.lineWidth=size;c.strokeStyle=color;if(tool==='eraser'){c.globalCompositeOperation='destination-out';c.strokeStyle='#000'}else if(tool==='shadow'){c.globalAlpha=opacity*.35;c.shadowColor=color;c.shadowBlur=size*1.8;c.lineWidth=size*1.4}else if(tool==='air'){c.globalAlpha=opacity*.12;c.shadowColor=color;c.shadowBlur=size*2.5;c.lineWidth=size*2.5}else if(tool==='highlight'){c.strokeStyle='#fff';c.globalAlpha=opacity*.85;c.shadowColor='#fff';c.shadowBlur=size*1.2;c.lineWidth=Math.max(2,size*.55)}else if(tool==='pencil'){c.globalAlpha=opacity*.65;c.lineWidth=Math.max(1,size*.55)}else if(tool==='pixel'){c.lineCap='butt';let step=Math.max(5,size);c.fillStyle=color;c.globalAlpha=opacity;c.fillRect(Math.round(b.x/step)*step,Math.round(b.y/step)*step,step,step);c.restore();return}else if(tool==='brush'){c.globalAlpha=opacity*.8;c.lineWidth=size*1.6}
