@@ -159,7 +159,41 @@ function nextStage(){
     finishGame();
   }
 }
-function finishGame(){clearInterval(timerId);$('progressBar').style.width='100%';let fc=$('finalCanvas'),f=fc.getContext('2d');f.fillStyle='#fbfaff';f.fillRect(0,0,fc.width,fc.height);let loaded=0;layers.forEach(src=>{let im=new Image();im.onload=()=>{f.drawImage(im,0,0,fc.width,fc.height);loaded++;if(loaded===layers.length){f.strokeStyle='#e3d5ff';f.lineWidth=8;f.strokeRect(4,4,fc.width-8,fc.height-8)}};im.src=src});$('resultText').textContent='최종 점수 '+score+'점 · '+(mode==='event'?'이벤트':'일반')+' 스테이지';showScreen('result')}
+async function finishGame(){
+  clearInterval(timerId);
+  timerId=null;
+
+  $('progressBar').style.width='100%';
+
+  const fc=$('finalCanvas');
+  const f=fc.getContext('2d');
+
+  f.clearRect(0,0,fc.width,fc.height);
+  f.fillStyle='#fbfaff';
+  f.fillRect(0,0,fc.width,fc.height);
+
+  for(const src of layers){
+    const im=new Image();
+
+    await new Promise((resolve,reject)=>{
+      im.onload=resolve;
+      im.onerror=reject;
+      im.src=src;
+    });
+
+    f.drawImage(im,0,0,fc.width,fc.height);
+  }
+
+  f.strokeStyle='#e3d5ff';
+  f.lineWidth=8;
+  f.strokeRect(4,4,fc.width-8,fc.height-8);
+
+  $('resultText').textContent=
+    '최종 점수 '+score+'점 · '+
+    (mode==='event'?'이벤트':'일반')+' 스테이지';
+
+  showScreen('result');
+}
 function pos(ev){let r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)*canvas.width/r.width,y:(ev.clientY-r.top)*canvas.height/r.height}}
 function drawLine(a,b){let c=ctx;c.save();c.globalAlpha=opacity;c.lineCap='round';c.lineJoin='round';c.lineWidth=size;c.strokeStyle=color;if(tool==='eraser'){c.globalCompositeOperation='destination-out';c.strokeStyle='#000'}else if(tool==='shadow'){c.globalAlpha=opacity*.35;c.shadowColor=color;c.shadowBlur=size*1.8;c.lineWidth=size*1.4}else if(tool==='air'){c.globalAlpha=opacity*.12;c.shadowColor=color;c.shadowBlur=size*2.5;c.lineWidth=size*2.5}else if(tool==='highlight'){c.strokeStyle='#fff';c.globalAlpha=opacity*.85;c.shadowColor='#fff';c.shadowBlur=size*1.2;c.lineWidth=Math.max(2,size*.55)}else if(tool==='pencil'){c.globalAlpha=opacity*.65;c.lineWidth=Math.max(1,size*.55)}else if(tool==='pixel'){c.lineCap='butt';let step=Math.max(5,size);c.fillStyle=color;c.globalAlpha=opacity;c.fillRect(Math.round(b.x/step)*step,Math.round(b.y/step)*step,step,step);c.restore();return}else if(tool==='brush'){c.globalAlpha=opacity*.8;c.lineWidth=size*1.6}
 c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.restore()}
@@ -171,7 +205,9 @@ $('brushSize').oninput=e=>{size=+e.target.value;$('sizeValue').textContent=size}
 $('colorPicker').oninput=e=>setColor(e.target.value);$('applyColor').onclick=()=>{let c=$('hexColor').value.trim();if(/^#[0-9a-fA-F]{6}$/.test(c))setColor(c)};
 $('homeBtn').onclick=()=>{clearInterval(timerId);showScreen('home')};
 $('downloadBtn').onclick=()=>{let a=document.createElement('a');a.download='임티공방게임-완성작.png';a.href=$('finalCanvas').toDataURL('image/png');a.click()};
-buildTools();buildPalette();ctx.fillStyle='#fbfaff';ctx.fillRect(0,0,canvas.width,canvas.height);
+buildTools();
+buildPalette();
+ctx.clearRect(0,0,canvas.width,canvas.height);
 </script>
 </body>
 </html>
