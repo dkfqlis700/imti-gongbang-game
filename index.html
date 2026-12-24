@@ -114,9 +114,7 @@ function beginStage(){
   });
 
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.fillStyle='#fbfaff';
-  ctx.fillRect(0,0,canvas.width,canvas.height);
-  drawGuide();
+drawGuide();
 
   timerId = setInterval(()=>{
     remaining = Math.max(0, remaining-1);
